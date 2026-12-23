@@ -1,6 +1,6 @@
 # 三星国行特性激活
 
-在刷了**台版（BRI）系统**的三星手机上，用一个 KernelSU 模块找回国行（CHC）系统才有的功能：骚扰拦截、来电归属地、通话录音、中国节假日、智能收藏等。不改系统分区，不改销售地区，删掉模块就还原。
+在刷了**台版（BRI）系统**的三星手机上，用一个 KernelSU 模块找回国行（CHC）系统才有的功能：骚扰拦截、来电归属地、通话录音、中国节假日、智能收藏等。不改系统分区，不改销售地区；删掉模块后国行应用和开关消失（应用里的数据不保留，见「卸载」）。
 
 > **⚠️ 仅在三星 Galaxy Fold8 Ultra（SM-F9760）上测试通过。**
 > 测试环境只有这一台：台版固件 `F9760ZSS4AZK5`（Android 17 / One UI 9.0，销售代码 BRI），国行文件取自 `F9760ZCS2AZH8`，KernelSU 3.3.0，Hybrid Mount 6.2.6。
@@ -47,7 +47,7 @@ unzip 国行固件.zip 'AP_*'
 tar xf AP_*.tar.md5 super.img.lz4
 lz4 -d super.img.lz4 super.simg
 python3 tools/lpx.py list super.simg                    # 看分区名
-python3 tools/lpx.py extract super.simg parts system_a
+python3 tools/lpx.py extract super.simg parts system_a   # parts 目录会自动创建
 fsck.erofs --extract=fw parts/system_a.img
 ```
 
@@ -81,7 +81,7 @@ adb shell rm -rf /data/local/tmp/cn_features
 
 打开 KernelSU → 模块 →「国行特性」→ 点「执行」。
 
-- 点完后**先有 1~2 分钟准备，屏幕没有任何变化，这是正常的，不要重复点**。
+- 点完后**先有 1~2 分钟准备，屏幕没有任何变化，这是正常的，不要重复点**（5 分钟内重复点不会触发第二次软重启）。
 - 然后手机软重启（黑屏约 1 分钟，期间接不到电话，root 保留）。
 - 软重启完成后，模块自动给各应用关闭「卸载模块」、给骚扰拦截授权。日志在 `/data/adb/cn_features.log`。
 
@@ -99,11 +99,16 @@ adb shell rm -rf /data/local/tmp/cn_features
 adb shell "su -M -c 'rm -rf /data/adb/modules/cn_features && /data/adb/ksud soft-reboot'"
 ```
 
-所有国行应用和开关随之消失，系统分区从未被改过。
+国行应用和地区开关随之消失，系统分区从未被改过。下面这些**不会**自动还原：
+
+- 国行应用里的数据（黑名单、拦截记录、智能收藏的内容）会被系统清掉，无法找回。
+- 已写进系统设置的开关（如 `spam_filter_enable`、`spam_call_enable`）会留着，台版系统不读它们，没有影响。
+- 日志 `/data/adb/cn_features.log` 需要自己删。
 
 ## 风险与限制
 
 - **只在一台手机上测试过**，见页首。
+- **模块会自动给骚扰拦截授予敏感权限**：通知、读写通话记录、读取联系人、读取短信。不接受就不要装。
 - **完整重启会清空这些国行应用的数据**：系统发现它们的文件不见了，会按卸载处理。骚扰拦截的黑名单和拦截记录、智能收藏的内容都会丢；存在系统设置里的开关不受影响。
 - **隐私**：骚扰识别使用腾讯的服务，陌生号码可能会被发送到腾讯查询。
 - **可能被检测到 root**：地区配置的挂载对所有应用可见，银行、支付类应用可能据此判断设备被改过。

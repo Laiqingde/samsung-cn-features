@@ -4,3 +4,4 @@ tmp/
 *.img
 *.zip
 .DS_Store
+__pycache__/

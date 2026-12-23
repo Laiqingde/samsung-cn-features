@@ -1,6 +1,6 @@
 # 从 Android 稀疏镜像中读取：无参数展开单分区，或按 LP 元数据取出 super 里的分区。
 # 用法: lpx.py unsparse <in> <out> | lpx.py list <super> | lpx.py extract <super> <outdir> <分区名>...
-import sys, struct, bisect
+import os, sys, struct, bisect
 class Sparse:
     def __init__(s, p):
         s.f = open(p, 'rb'); h = s.f.read(28)
@@ -36,6 +36,7 @@ if sys.argv[1] == 'unsparse':
     with open(sys.argv[3], 'wb') as o:
         for b in s.stream(0, s.size): o.write(b)
 else:
+    if sys.argv[1] != 'list': os.makedirs(sys.argv[3], exist_ok=True)
     for name, ex in parts(s):
         if sys.argv[1] == 'list': print(name, sum(e[0] for e in ex) * 512 // 1048576, 'MB')
         elif name in sys.argv[4:]:
