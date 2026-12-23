@@ -24,4 +24,6 @@ H=$(shasum -a 256 "$CSC" | cut -d' ' -f1)
 sed -i.bak -e "s|^CSC=.*|CSC=/optics/configs/carriers/$SC/conf/system/cscfeature.xml|" -e "s|^CSC_ORIG=.*|CSC_ORIG=$H|" "$O/common.sh"; rm "$O/common.sh.bak"
 if command -v zig >/dev/null; then zig cc -target aarch64-linux-musl -static -O2 -s -o "$O/ksuprof" "$D/src/ksuprof.c"; else cp "$D/prebuilt/ksuprof" "$O/ksuprof"; fi
 cp "$D/tools/install.sh" "$O/install.sh"; rm -rf "$T"
+# 同时打一个可以在 KernelSU 管理器里「从本地安装」的压缩包（含你固件里的应用，自己用，不要再分发）
+command -v zip >/dev/null && (cd "$O" && rm -f ../cn_features.zip && zip -qrX ../cn_features.zip . -x install.sh) && echo "压缩包: $D/build/cn_features.zip"
 echo "完成: $O"; (cd "$O" && find . -type f | sort)

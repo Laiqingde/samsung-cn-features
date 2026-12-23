@@ -6,7 +6,9 @@
 > 测试环境只有这一台：台版固件 `F9760ZSS4AZK5`（Android 17 / One UI 9.0，销售代码 BRI），国行文件取自 `F9760ZCS2AZH8`，KernelSU 3.3.0，Hybrid Mount 6.2.6。
 > 其他机型、其他固件版本、其他 root 方案**都没有测试过**，照做可能无效，也可能导致应用闪退。请先读完「风险与限制」。
 
-本仓库**不包含任何三星或腾讯的文件**。国行应用需要你从自己下载的国行固件里提取，提取出来的文件请不要再分发。
+**想直接用：看下面「直接安装（不用电脑）」，下载一个压缩包，在手机上装就行。**
+
+仓库的源码里不含三星或腾讯的文件；[Releases](https://github.com/Laiqingde/samsung-cn-features/releases) 里的安装包为了开箱即用，带了从国行固件 `F9760ZCS2AZH8` 里取出的四个应用（骚扰拦截、智能收藏、地震预警、字幕助手），版权归三星和腾讯所有，仅供个人学习研究。
 
 ## 能得到什么
 
@@ -29,16 +31,35 @@
 3. **KernelSU 默认对普通应用隐藏模块文件**，国行应用读不到自己的 APK 会闪退。模块里的小程序 `ksuprof` 会给这几个应用关掉「卸载模块」（不授予 root），效果等同于在 KernelSU 管理器里手动设置。
 4. 台版通话设置会在电话进程启动时清掉骚扰识别开关，模块会把它设回去。
 
-## 需要准备
+## 需要准备（自己组装时；直接安装只需要第一条）
 
 - 已经有 root 的手机：**KernelSU 3.3.0**，并装好元模块 [Hybrid Mount](https://github.com/Hybrid-Mount/meta-hybrid_mount)，模式设为 `magic`（`/data/adb/hybrid-mount/config.toml` 里 `default_mode = "magic"`）。
 - 同机型的**国行固件包**（自行下载）。
 - 电脑：`adb`、`python3`、`lz4`、`fsck.erofs`（erofs-utils）。有 `zig` 会现场编译 `ksuprof`，没有就用仓库里的预编译文件。
 - [OmcTextDecoder](https://github.com/fei-ke/OmcTextDecoder) 的源文件 `src/main/java/OmcTextDecoder.java`（脚本从里面读取编码表）。
 
-## 教程
+## 直接安装（不用电脑）
 
-以 macOS 为例，Linux 类似。
+**只适用于：SM-F9760，台版固件 `F9760ZSS4AZK5`（销售代码 BRI）。** 固件版本不一致时安装会自动中止并提示，不会改动手机；那种情况请看下一节「自己组装」。
+
+前提：手机已有 KernelSU 3.3.0 的 root，并装好元模块 Hybrid Mount（模式 `magic`）。
+
+1. 用手机浏览器打开 [Releases](https://github.com/Laiqingde/samsung-cn-features/releases)，下载 `cn_features-版本号-F9760-BRI-AZK5.zip`（约 120 MB）。
+2. 打开 KernelSU → 模块 → 从本地安装，选刚下载的压缩包。屏幕上出现「安装完成」即可。
+3. **不要点完整「重启」**（临时 root 会丢）。做一次**软重启**，两种办法任选：
+   - KernelSU 管理器的重启菜单里选「软重启」（不同版本位置可能不同）；
+   - 或者在任意有 root 的终端应用里执行 `su -c /data/adb/ksud soft-reboot`。
+
+   软重启前先有 1~2 分钟准备，屏幕没有变化是正常的；之后黑屏约 1 分钟，期间接不到电话。
+4. 软重启完成后，模块会自动给各应用关闭「卸载模块」、给骚扰拦截授权。然后到 设置 → 应用 → 骚扰拦截 里打开骚扰电话识别和需要的拦截类别，双卡分别设置。
+
+以后每次完整重启：重新获取 root → 打开 KernelSU → 在「国行特性」上点「执行」，其余自动完成。
+
+> 1.1 的这套「管理器里直接安装」流程只在电脑上模拟测试过，**还没有在真机上完整走一遍**；1.0 用电脑安装的流程已在真机验证。遇到问题请开 issue。
+
+## 自己组装（其他固件版本，需要电脑）
+
+以 macOS 为例，Linux 类似。需要的东西见上面「需要准备」。
 
 ### 1. 从国行固件里解出 system 分区
 
@@ -67,7 +88,7 @@ adb exec-out "su -c 'cat /optics/configs/carriers/BRI/conf/system/cscfeature.xml
 sh tools/build.sh fw/system cscfeature.orig.xml /路径/OmcTextDecoder.java BRI
 ```
 
-脚本会打印它对地区配置做的三处修改，产物在 `build/cn_features/`。
+脚本会打印它对地区配置做的三处修改，产物在 `build/cn_features/`，同时生成 `build/cn_features.zip`。这个压缩包可以直接传到手机上，按「直接安装」第 2 步起操作，不必再做下面的第 4 步。
 
 ### 4. 装到手机
 
@@ -94,6 +115,8 @@ adb shell rm -rf /data/local/tmp/cn_features
 如果你的 root 是临时的（完整重启后要重新获取）：重新获取 root → 打开 KernelSU → 在「国行特性」上点「执行」。其余都是自动的。
 
 ## 卸载
+
+不用电脑：KernelSU → 模块 →「国行特性」→ 卸载，然后做一次软重启。用电脑：
 
 ```sh
 adb shell "su -M -c 'rm -rf /data/adb/modules/cn_features && /data/adb/ksud soft-reboot'"
@@ -124,7 +147,7 @@ adb shell "su -M -c 'rm -rf /data/adb/modules/cn_features && /data/adb/ksud soft
 
 | 路径 | 作用 |
 |---|---|
-| `module/` | 模块脚本：`post-mount.sh` 挂载开关，`boot-completed.sh` 恢复设置，`action.sh` 是「执行」按钮 |
+| `module/` | 模块脚本：`customize.sh` 在管理器里安装时执行，`post-mount.sh` 挂载开关，`boot-completed.sh` 恢复设置，`action.sh` 是「执行」按钮 |
 | `src/ksuprof.c` | 给指定应用关闭「卸载模块」的小程序；`prebuilt/ksuprof` 是它的 arm64 静态编译产物 |
 | `tools/lpx.py` | 从稀疏镜像 / super 里取分区 |
 | `tools/omcdec.py`、`omcenc.py` | 地区配置的解码和编码 |
